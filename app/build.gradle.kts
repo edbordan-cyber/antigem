@@ -78,7 +78,6 @@ val apkSuffix = when {
 android {
     namespace = "ai.antigem"
     compileSdk = 36
-    compileSdkMinor = 0
     ndkVersion = libs.versions.androidNdk.get()
     defaultConfig {
         applicationId = releaseConfig.appId("release")
