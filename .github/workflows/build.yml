@@ -1,0 +1,72 @@
+name: Build ai.antigem_voice.apk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install Android command-line tools
+        run: |
+          mkdir -p "$HOME/android-sdk/cmdline-tools"
+          wget -q https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -O "$RUNNER_TEMP/cmdline-tools.zip"
+          unzip -q "$RUNNER_TEMP/cmdline-tools.zip" -d "$HOME/android-sdk/cmdline-tools"
+          mv "$HOME/android-sdk/cmdline-tools/cmdline-tools" "$HOME/android-sdk/cmdline-tools/latest"
+          echo "ANDROID_SDK_ROOT=$HOME/android-sdk" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$HOME/android-sdk" >> "$GITHUB_ENV"
+          echo "$HOME/android-sdk/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+
+      - name: Install Android SDK platform 36 and build-tools
+        run: |
+          sdkmanager --sdk_root="$ANDROID_SDK_ROOT" "platforms;android-36" "platform-tools" "build-tools;34.0.0"
+          echo "$ANDROID_SDK_ROOT/build-tools/34.0.0" >> "$GITHUB_PATH"
+
+      - name: Set up Go (bridge and netcap engines are built from source)
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.26"
+          check-latest: true
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Assemble debug APK
+        run: ./gradlew assembleDebug --no-daemon
+        env:
+          GRADLE_USER_HOME: "$HOME/.gradle"
+          ORG_GRADLE_PROJECT_chroot: "false"
+          ORG_GRADLE_PROJECT_netcap: "download"
+
+      - name: Sign the APK with release.jks
+        run: |
+          apksigner sign \
+            --ks app/release.jks \
+            --ks-pass pass:123456 \
+            --key-pass pass:123456 \
+            --out ai.antigem_voice.apk \
+            app/build/outputs/apk/debug/app-debug.apk
+          apksigner verify ai.antigem_voice.apk
+
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ai.antigem_voice
+          path: ai.antigem_voice.apk
+          overwrite: true

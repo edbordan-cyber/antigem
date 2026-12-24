@@ -77,14 +77,14 @@ val apkSuffix = when {
 
 android {
     namespace = "ai.antigem"
-    compileSdk = 37
-    compileSdkMinor = 2
+    compileSdk = 36
+    compileSdkMinor = 0
     ndkVersion = libs.versions.androidNdk.get()
     defaultConfig {
         applicationId = releaseConfig.appId("release")
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = 24
-        targetSdk = 28
+        targetSdk = 36
         versionCode = releaseConfig.versionCode
         versionName = releaseConfig.versionName
         // The arm64 build's local environment (glibc, proot, IDE bridge, bootstrap) is arm64 only, but armeabi-v7a is
